@@ -37,10 +37,12 @@ def search_documents(question: str, role: str, jurisdiction: str, doc_type: str,
 
 
 @mcp.tool()
-def get_document(document_id: str, role: str, as_of: str | None = None) -> dict[str, Any]:
-    """Register entry, version history and the version in force on `as_of` for one document id."""
+def get_document(document_id: str, role: str, as_of: str | None = None, version: int | None = None) -> dict[str, Any]:
+    """Register entry, version history and cited passages of one version of a document: `version` if given,
+    else the version in force on `as_of` (YYYY-MM-DD, default today)."""
     with session_scope(SESSIONS) as session:
-        return agent_tools.get_document(session, document_id=document_id, role=role, as_of=as_of)
+        return agent_tools.get_document(session, document_id=document_id, role=role, as_of=as_of,
+                                        version=version)
 
 
 if __name__ == "__main__":

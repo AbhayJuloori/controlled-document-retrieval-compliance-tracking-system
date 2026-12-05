@@ -44,7 +44,7 @@ def build_compliance_dashboard(
     for document in documents:
         versions = sorted(document.versions, key=lambda version: (version.effective_date, version.version_number))
         effective_versions = [version for version in versions if version.effective_date <= as_of_date]
-        if not effective_versions and document.status != DocumentStatus.DRAFT:
+        if not versions or (not effective_versions and document.status != DocumentStatus.DRAFT):
             rows.append(
                 ComplianceFlag(
                     document_id=str(document.document_id),
