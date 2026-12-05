@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 from pathlib import Path
 
 from controlled_docs.config import AppConfig
@@ -28,8 +29,8 @@ def main() -> None:
         folder_summary = service.ingest_folder(args.docs_dir, actor=args.actor)
         print(
             {
-                "register": register_summary.__dict__,
-                "folder": folder_summary.__dict__,
+                "register": asdict(register_summary),
+                "folder": asdict(folder_summary),
             }
         )
 

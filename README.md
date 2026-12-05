@@ -115,6 +115,34 @@ curl -X POST http://localhost:8000/ask \
   }'
 ```
 
+## MCP tool server for agents
+
+`src/controlled_docs/mcp_server.py` exposes the same controls to agents over MCP (stdio):
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `search_documents` | `question`, `role`, `jurisdiction`, `doc_type`, optional `as_of` (YYYY-MM-DD, default today), `top_k`, `include_nonapproved` | passages from the version in force on `as_of`, each with title, version, effective date, score and a `[DOC:… VER:… CH:…]` citation |
+| `get_document` | `document_id`, `role`, optional `version` or `as_of` (default today) | register entry, version history with supersedence, and the passages of the chosen version with `[DOC:… VER:… CH:…]` citations |
+
+Role, jurisdiction, document-type and APPROVED-only rules are the same as the API. Every call, allowed,
+denied or failed (for example a malformed date), is appended to `audit_log` as an `AGENT_TOOL_CALL` event
+with its arguments and outcome; `tests/test_agent_tools.py` checks each case. Unknown and restricted
+document ids get the same error, so an agent cannot probe which ids exist.
+
+Like the `/ask` API, the server trusts the `role` the caller passes; it has no authentication of its own.
+Run it only behind a client or gateway that sets the role from a verified identity.
+
+```bash
+pip install -e ".[mcp]"                      # Python 3.10+
+make sample-data ingest                      # or point DATABASE_URL at your database
+claude mcp add controlled-docs -- .venv/bin/python -m controlled_docs.mcp_server
+```
+
+For Claude Desktop, add the same command under `mcpServers` in `claude_desktop_config.json`.
+
+`tests/test_mcp_server.py` checks that both tools register with FastMCP and that a call through the server
+writes its audit row.
+
 ## Evaluation and outputs
 
 The synthetic benchmark includes 60 questions across `US-FDA`, `EU-MDR`, and `ISO13485`, spanning `SOP`, `WI`, `POLICY`, `TRAINING`, and `CAPA`.

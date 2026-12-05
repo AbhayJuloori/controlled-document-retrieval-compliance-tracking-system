@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 
@@ -44,7 +44,7 @@ def build_compliance_dashboard(
     for document in documents:
         versions = sorted(document.versions, key=lambda version: (version.effective_date, version.version_number))
         effective_versions = [version for version in versions if version.effective_date <= as_of_date]
-        if not effective_versions:
+        if not versions or (not effective_versions and document.status != DocumentStatus.DRAFT):
             rows.append(
                 ComplianceFlag(
                     document_id=str(document.document_id),
@@ -57,7 +57,8 @@ def build_compliance_dashboard(
             )
             continue
 
-        current = effective_versions[-1]
+        # a draft is flagged even before its planned effective date: it should not sit in the controlled set
+        current = effective_versions[-1] if effective_versions else versions[-1]
         days_since_review = (as_of_date - current.effective_date).days
         window = REAPPROVAL_WINDOWS.get(document.doc_type, config.review_window_days)
         if document.status == DocumentStatus.DRAFT:
@@ -94,6 +95,6 @@ def build_compliance_dashboard(
         )
         writer.writeheader()
         for row in rows:
-            writer.writerow(row.__dict__)
+            writer.writerow(asdict(row))
     return rows
 

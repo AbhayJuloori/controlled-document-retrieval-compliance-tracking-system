@@ -11,7 +11,8 @@ def test_ingestion_persists_documents_versions_and_chunks(populated_session) -> 
     chunk_count = populated_session.scalar(select(func.count()).select_from(Chunk))
     audit_count = populated_session.scalar(select(func.count()).select_from(AuditLog))
 
-    assert document_count == 12
-    assert version_count == 22
+    # data/document_register.xlsx: 11 approved documents with 2 versions, 1 draft and 1 obsolete document
+    assert document_count == 13
+    assert version_count == 24
     assert chunk_count > 22
     assert audit_count >= version_count

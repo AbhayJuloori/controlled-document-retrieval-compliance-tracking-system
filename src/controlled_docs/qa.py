@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 
 from langchain.prompts import PromptTemplate
@@ -115,7 +115,7 @@ class QAService:
                 "doc_type": query.doc_type,
                 "as_of": str(query.as_of_date),
             },
-            "results": [result.__dict__ for result in results],
+            "results": [asdict(result) for result in results],
             "prompt": payload["prompt"],
         }
 

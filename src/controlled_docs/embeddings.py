@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 import numpy as np
@@ -21,6 +21,8 @@ class Embedder(Protocol):
 @dataclass(slots=True)
 class LocalHashingEmbedder:
     n_features: int = 256
+    # slots=True dataclasses only accept declared attributes, so the fitted helpers are declared fields
+    _vectorizer: HashingVectorizer = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         self._vectorizer = HashingVectorizer(
@@ -43,6 +45,7 @@ class LocalHashingEmbedder:
 class OpenAIEmbedder:
     api_key: str
     model: str
+    _client: OpenAI = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         self._client = OpenAI(api_key=self.api_key)
