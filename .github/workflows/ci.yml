@@ -13,3 +13,11 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev,mcp]"
       - run: pytest -q
+      - name: QA benchmark gate
+        env:
+          DATABASE_URL: sqlite:///./artifacts/ci.db
+        run: |
+          mkdir -p artifacts
+          python -m data.generate_synthetic_data
+          python -m scripts.ingest --register data/document_register.xlsx --docs-dir data/docs
+          python -m scripts.evaluate --check
