@@ -1,0 +1,11 @@
+{
+  "questions": 60,
+  "tolerance": 0.02,
+  "metrics": {
+    "recall_at_k": 1.0,
+    "citation_accuracy": 1.0,
+    "top_citation_accuracy": 1.0,
+    "stale_version_citation_rate": 0.0,
+    "grounding_rate": 0.5875
+  }
+}

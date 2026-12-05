@@ -157,6 +157,18 @@ Outputs:
 
 - `artifacts/evaluation_report.csv`
 - `artifacts/evaluation_summary.md`
+- `benchmarks/evaluation.json`
+
+Metrics: recall@k of the expected document version, citation accuracy (any citation names the
+expected document and version), top citation accuracy (the first citation does), stale version
+citation rate (an answer cites another version of the expected document) and sentence grounding.
+On the synthetic set: 60 questions, recall 1.00, citation accuracy 1.00, top citation 1.00, stale
+version citations 0.00, grounding 0.588. The questions are written from the documents, so treat
+these as a regression floor, not a retrieval quality claim.
+
+`python -m scripts.evaluate --check` exits 1 if any metric moves more than 0.02 the wrong way from
+`benchmarks/eval_baseline.json`, or if the question count changes. CI builds the sample data, ingests
+it and runs the check on every push and pull request.
 
 You can also generate a compliance dashboard export with:
 

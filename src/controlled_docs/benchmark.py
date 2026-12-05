@@ -85,6 +85,8 @@ def evaluate_benchmark(
     rows: list[dict[str, str | float | int]] = []
     recall_hits = 0
     citation_hits = 0
+    top_hits = 0
+    stale_hits = 0
     grounding_scores: list[float] = []
 
     for item in questions:
@@ -119,10 +121,18 @@ def evaluate_benchmark(
             item.expected_document_id in citation and f"VER:{item.expected_version_number}" in citation
             for citation in citations
         )
+        expected = f"VER:{item.expected_version_number} "
+        top_citation = bool(citations) and item.expected_document_id in citations[0] and expected in citations[0] + " "
+        # citing another version of the right document is the failure version control exists to prevent
+        stale_citation = any(
+            item.expected_document_id in citation and expected not in citation + " " for citation in citations
+        )
         grounding = grounding_rate(qa_result["answer"], [result.snippet for result in retrieval_results])
 
         recall_hits += int(recall)
         citation_hits += int(citation_accuracy)
+        top_hits += int(top_citation)
+        stale_hits += int(stale_citation)
         grounding_scores.append(grounding)
 
         rows.append(
@@ -131,6 +141,8 @@ def evaluate_benchmark(
                 "question": item.question,
                 "recall_at_k": int(recall),
                 "citation_accuracy": int(citation_accuracy),
+                "top_citation_correct": int(top_citation),
+                "stale_version_cited": int(stale_citation),
                 "grounding_rate": round(grounding, 3),
                 "expected_document_id": item.expected_document_id,
                 "expected_version_number": item.expected_version_number,
@@ -147,6 +159,8 @@ def evaluate_benchmark(
         "questions": len(questions),
         "recall_at_k": recall_hits / len(questions),
         "citation_accuracy": citation_hits / len(questions),
+        "top_citation_accuracy": top_hits / len(questions),
+        "stale_version_citation_rate": stale_hits / len(questions),
         "grounding_rate": sum(grounding_scores) / len(grounding_scores),
     }
     markdown_output_path.write_text(
@@ -154,6 +168,8 @@ def evaluate_benchmark(
         f"- Questions: {metrics['questions']}\n"
         f"- Recall@{top_k}: {metrics['recall_at_k']:.2%}\n"
         f"- Citation accuracy: {metrics['citation_accuracy']:.2%}\n"
+        f"- Top citation accuracy: {metrics['top_citation_accuracy']:.2%}\n"
+        f"- Stale version citation rate: {metrics['stale_version_citation_rate']:.2%}\n"
         f"- Grounding rate: {metrics['grounding_rate']:.2%}\n",
         encoding="utf-8",
     )
