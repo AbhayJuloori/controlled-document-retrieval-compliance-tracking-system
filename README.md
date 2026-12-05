@@ -115,6 +115,36 @@ curl -X POST http://localhost:8000/ask \
   }'
 ```
 
+## MCP tool server for agents
+
+`src/controlled_docs/mcp_server.py` exposes the same controls to agents over MCP (stdio):
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `search_documents` | `question`, `role`, `jurisdiction`, `doc_type`, optional `as_of` (YYYY-MM-DD, default today), `top_k`, `include_nonapproved` | passages from the version in force on `as_of`, each with title, version, effective date, score and a `[DOC:… VER:… CH:…]` citation |
+| `get_document` | `document_id`, `role`, optional `as_of` | register entry, version history with supersedence, and the version in force on `as_of` |
+
+Role, jurisdiction, document-type and APPROVED-only rules are the same as the API, and every call, allowed
+or denied, is appended to `audit_log` as an `AGENT_TOOL_CALL` event with its arguments and outcome.
+
+```bash
+pip install -e ".[mcp]"                      # Python 3.10+
+make sample-data ingest                      # or point DATABASE_URL at your database
+claude mcp add controlled-docs -- .venv/bin/python -m controlled_docs.mcp_server
+```
+
+For Claude Desktop, add the same command under `mcpServers` in `claude_desktop_config.json`.
+
+Smoke run through an MCP stdio client on the sample data (Analyst, US-FDA, SOP):
+
+- `search_documents` for the batch record review question, `as_of` 2026-01-15: top result "SOP Batch Record
+  Review", version 2.
+- `get_document` on that document, `as_of` 2024-06-30: versions 1 (2024-03-01) and 2 (2025-10-01, supersedes
+  1); version 1 in force.
+- `search_documents` with `include_nonapproved` as Analyst: refused, "Only Auditor may request DRAFT/OBSOLETE
+  content".
+- `audit_log` afterwards: three `AGENT_TOOL_CALL` rows, outcomes `ok: 2 results`, `ok`, `denied: …`.
+
 ## Evaluation and outputs
 
 The synthetic benchmark includes 60 questions across `US-FDA`, `EU-MDR`, and `ISO13485`, spanning `SOP`, `WI`, `POLICY`, `TRAINING`, and `CAPA`.
